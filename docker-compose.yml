@@ -6,4 +6,4 @@ services:
     environment:
       PORT: 3000
     volumes:
-      - ./data.json:/app/data.json
+      - ./server/data.json:/app/server/data.json
