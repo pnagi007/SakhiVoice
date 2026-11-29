@@ -1,0 +1,21 @@
+{
+  "name": "sakhivoice",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently \"npm run server:dev\" \"npm run client:dev\"",
+    "server:dev": "node --watch index.js",
+    "client:dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "latest",
+    "concurrently": "^9.1.2",
+    "express": "^4.21.2",
+    "vite": "latest",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  }
+}
