@@ -1,0 +1,9 @@
+services:
+  sakhivoice:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+    volumes:
+      - ./server/data.json:/app/server/data.json
