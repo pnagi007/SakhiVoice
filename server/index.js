@@ -18,6 +18,6 @@ app.get('/api/health',(req,res)=>res.json({ok:true,name:'SakhiVoice API'}));
 app.get('/api/customers',(req,res)=>res.json(readStore().customers));
 app.get('/api/summary',(req,res)=>{const {orders,reminders}=readStore();const today=new Date().toISOString().slice(0,10);const todays=orders.filter(o=>o.createdAt?.slice(0,10)===today);res.json({ordersToday:todays.length,pending:orders.filter(o=>!['Ready','Delivered','Completed'].includes(o.status)).length,collect:orders.reduce((s,o)=>s+Number(o.balance||0),0),sales:orders.reduce((s,o)=>s+Number(o.total||0),0),reminders:reminders.filter(r=>!r.done).length})});
 const port=process.env.PORT||3000;
-const distPath=path.join(__dirname,'dist');
+const distPath=path.join(__dirname,'../client/dist');
 if(fs.existsSync(distPath)){app.use(express.static(distPath));app.get('*',(req,res)=>res.sendFile(path.join(distPath,'index.html')))}
 app.listen(port,'0.0.0.0',()=>console.log('SakhiVoice API listening on '+port));
