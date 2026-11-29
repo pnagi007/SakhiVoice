@@ -1,1 +1,1 @@
-{"name":"sakhivoice-api","version":"0.1.0","main":"index.js","scripts":{"start":"node index.js"},"dependencies":{"express":"^4.21.2"}}
+{"name":"sakhivoice-client","version":"0.1.0","type":"module","scripts":{"dev":"vite --host 0.0.0.0","build":"vite build"},"dependencies":{"@vitejs/plugin-react":"latest","vite":"latest","react":"^19.1.0","react-dom":"^19.1.0"}}
