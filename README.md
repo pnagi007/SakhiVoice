@@ -1,42 +1,34 @@
-# SakhiVoice — voice-first microbusiness companion
+# SakhiVoice — Voice-first business companion
 
-SakhiVoice helps home-based entrepreneurs manage tailoring and homemade-food orders by speaking naturally. The prototype includes voice capture (browser Web Speech API when available), voice feedback, structured order records, missing-information prompts, payment balance tracking, reminders, customer lookup, and caption drafting.
+SakhiVoice helps women running home-based tailoring and homemade-food businesses manage customers, orders, payments, reminders, and promotion through natural speech.
 
-
-## Quick start with Docker
+## Run with Docker
+Prerequisites: Docker Desktop or Docker Engine with Compose.
 
 ```bash
 docker compose up --build
 ```
-
-Open http://localhost:3000. The app runs without secret keys. Data persists in `server/data.json`.
+Then open **http://localhost:3000**. No paid API keys are required. Local data is saved to `data.json`.
 
 ## Local development
-
-In one terminal:
 ```bash
-cd server && npm install && npm start
+npm install
+npm run dev
 ```
-In a second terminal:
-```bash
-cd client && npm install && npm run dev
-```
-Open http://localhost:5173.
+Frontend Vite runs on port 5173 and proxies API calls to the Express server at port 3000. To run separately, use `npm start` for the API and `npm run dev` for Vite.
 
-## Voice support
-Voice input uses the browser's Web Speech API where supported (usually Chrome/Edge). Voice responses use SpeechSynthesis. Browser speech recognition may require network connectivity and has varying Tamil/Tanglish support. If recognition is unavailable, the prototype shows a text-command fallback for testing. Low-confidence or incomplete commands are not automatically treated as confirmed orders.
+## Voice
+Voice input uses the browser Web Speech API where supported (Chrome/Edge recommended); voice replies use speech synthesis. Recognition can vary by browser, microphone permission, accents, Tamil/Tanglish and network. A text-command fallback is provided for testing. Confirm important order details before saving.
 
-
-## Example voice commands
-- "Add order for Priya, red churidar, delivery Friday, total 1200, advance 400"
-- "Add food order for Meena, 5 murukku packets, tomorrow, 250 rupees paid"
-- "Show pending orders"
-- "Who has payments due?"
-- "Write a WhatsApp status for fresh homemade murukku"
-- "Remind me to collect Priya's address tomorrow"
+## Example commands
+- “Add order for Priya, red churidar, delivery Friday, total 1200, advance 400”
+- “Add food order for Meena, 5 murukku packets, tomorrow, 250 paid”
+- “Show pending orders”
+- “Who has payments due?”
+- “Write a WhatsApp status for fresh homemade murukku”
 
 ## Stack
-React + Vite, Express API, JSON persistence (prototype), browser speech recognition and speech synthesis. No paid AI service required for startup.
+React, Vite, Express, JSON-file persistence, Web Speech API and SpeechSynthesis. This is a hackathon prototype, not production software.
 
-## Prototype scope
-This is a hackathon MVP, not production software. Voice parsing supports common command patterns and demo scenarios. For real use, add authenticated profiles, secure encrypted storage, robust multilingual speech-to-text/intent parsing, backup, privacy controls, and configurable business pricing.
+## Limitations and next steps
+No authentication or encrypted cloud storage yet. The voice parser handles a limited set of intents and speech patterns. For real deployment, add user accounts, privacy and backup controls, robust multilingual ASR/intent parsing, and configurable pricing.
