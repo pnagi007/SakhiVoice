@@ -23,34 +23,74 @@ return today.toISOString().slice(0,10)}
 return word;
 };
 
-function parseCommand(raw,business){const s=raw.trim();
+
+
+function parseCommand(raw,business){
+const s=raw.trim();
 const out={business,customer:'',phone:'',address:'',item:'',details:'',due:'',total:0,advance:0,status:'Pending'};
 
-let customer=s.match(/(?:for|customer\s+(?:named|name)?|order\s+(?:for|from))\s+([a-z][a-z ]{1,24}?)(?=,|\s+(?:one|two|\d|a|an|delivery|due|tomorrow|today|on|advance|total|paid)|$)/i);
-if(customer)out.customer=customer[1].trim().replace(/\b(and|with)\b$/i,'');
+function spokenNumber(value){
+  if(!value)return 0;
+  const clean=value.toLowerCase().replace(/,/g,'').trim();
+  if(/^\d+(\.\d+)?$/.test(clean))return Number(clean);
+
+  const words={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+
+  let total=0;
+  let current=0;
+
+  for(const word of clean.split(/\s+/)){
+    if(words[word]!==undefined)current+=words[word];
+    else if(word==='hundred')current=(current||1)*100;
+    else if(word==='thousand'){
+      total+=(current||1)*1000;
+      current=0;
+    }
+  }
+  return total+current;
+}
+
+const customerMatch=s.match(/\b(?:customer\s+(?:name\s+)?(?:is\s+)?|for\s+|order\s+(?:for|from)\s+)([a-z]+(?:\s+[a-z]+)?)(?=\s+(?:item|delivery|deliver|due|on|total|price|cost|advance|paid|phone|mobile|number|address)\b|$)/i);
+if(customerMatch)out.customer=customerMatch[1].trim();
 
 const phone=s.match(/(?:phone|number|mobile)\s*(?:is|:)?\s*(\d{10})/i);
 if(phone)out.phone=phone[1];
 
-const addr=s.match(/(?:address|at)\s*(?:is|:)?\s*(.+?)(?=\s+(?:delivery|due|total|advance|phone)|$)/i);
+const addr=s.match(/(?:\baddress\b|\bat\b)\s*(?:is|:)?\s*(.+?)(?=\s+(?:delivery|due|total|advance|phone)|$)/i);
 if(addr)out.address=addr[1].trim();
 
-const product=s.match(/(?:order\s+(?:for\s+\w+\s+)?|add\s+(?:an?\s+)?order\s+(?:for\s+\w+\s+)?)(.*)/i);
-out.item=(product?.[1]||s).trim();
+// First try an explicitly mentioned item.
+const explicitItem=s.match(/\bitem\s+(?:is\s+)?(.+?)(?=\s+(?:on|delivery|due|total|price|cost|advance|paid|phone|address)|$)/i);
 
-const amt=s.match(/(?:total|price|cost)\s*(?:is|:)?\s*(?:₹|rs\.?\s*)?(\d+(?:\.\d+)?)/i);
-if(amt)out.total=Number(amt[1]);
-const adv=s.match(/(?:advance|paid)\s*(?:is|:)?\s*(?:₹|rs\.?\s*)?(\d+(?:\.\d+)?)/i);
-if(adv)out.advance=Number(adv[1]);
+if(explicitItem){
+  out.item=explicitItem[1].trim();
+}else if(customerMatch){
+  // Otherwise, take the words after the customer name
+  // and stop before delivery, date or payment details.
+  const customerEnd=customerMatch.index+customerMatch[0].length;
+  let itemText=s.slice(customerEnd);
+  const stop=itemText.match(/\s+(?:delivery|deliver|collect|due|on|total|price|cost|advance|paid|phone|mobile|number|address)\b/i);
+  if(stop)itemText=itemText.slice(0,stop.index);
+  out.item=itemText.trim().replace(/^[,.\s]+|[,.\s]+$/g,'');
+}
 
-const due=s.match(/(?:delivery|deliver|collect|due)\s*(?:on|by|is)?\s*(today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)/i);
+const amount=(keyword)=>{
+  const pattern=new RegExp('(?:'+keyword+')\\s*(?:is|of|:)?\\s*(?:₹|rs\\.?\\s*)?(.+?)(?=\\s+(?:rupees?|rs\\.?|advance|paid|total|delivery|phone|address|on)\\b|$)','i');
+  const match=s.match(pattern);
+  return match?spokenNumber(match[1]):0;
+};
+
+out.total=amount('total|price|cost');
+out.advance=amount('advance|paid');
+
+const due=s.match(/(?:delivery|deliver|collect|due|on)\s*(?:on|by|is)?\s*(today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)/i);
 if(due)out.due=dayWordToDate(due[1]);
-else {const weekday=s.match(/\b(today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i);
-if(weekday)out.due=dayWordToDate(weekday[1])}
+
 if(/snack|food|murukku|mixture|packet|sweets|food order/i.test(s))out.business='food';
 
 return out;
 }
+
 function App(){const [data,setData]=useState({orders:[],customers:[],reminders:[]});
 const [business,setBusiness]=useState('tailoring');
 const [section,setSection]=useState('Home');
@@ -113,10 +153,13 @@ setStatus('Reminder saved');
 return}
 const o=parseCommand(text,business);
 if(!o.customer)o.customer='';
-if(!o.item)o.item=text;
 setDraft(o);
 setStatus('Please review the details');
-speak(`I heard ${o.customer||'a customer'} and ${o.item}. Please check the details on screen before saving.`)};
+if(o.item){
+speak(`I heard ${o.customer||'a customer'} and ${o.item}. Please check the details on screen before saving.`);
+}else{
+speak(`I heard ${o.customer||'a customer'}, but I could not identify the item. Please add the item name before saving.`);
+}};
 
 const startListening=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR){setManual(true);
@@ -159,10 +202,22 @@ if(t)addReminder(t,'')}}>+ Add reminder</button></div><div className="reminder-l
 refresh()}}>✓</button><span>{r.title}</span>{r.date&&<small>{dateLabel(r.date)}</small>}</div>)}{!(data.reminders||[]).some(r=>!r.done)&&<p className="empty">Nothing pending. Enjoy your day!</p>}</div></section>
 <footer>Made with care for small businesses <span>♡ SakhiVoice</span></footer></main>
 {showModal&&<div className="modal-backdrop" onClick={()=>setShowModal(false)}><div className="modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><h2>Add order manually</h2><button onClick={()=>setShowModal(false)}>×</button></div><div className="form-grid">{['customer','item','due','total','advance','phone','address'].map(key=><label key={key}>{key[0].toUpperCase()+key.slice(1)}<input placeholder={key==='due'?'YYYY-MM-DD':''} value={form[key]||''} onChange={e=>setForm({...form,[key]:e.target.value})}/></label>)}<label>Business<select value={form.business} onChange={e=>setForm({...form,business:e.target.value})}><option value="tailoring">Tailoring</option><option value="food">Homemade food</option></select></label></div><button className="btn-primary full" onClick={()=>saveOrder({...form,total:Number(form.total||0),advance:Number(form.advance||0),due:form.due||''})}>Save order</button></div></div>}
-{manual&&<div className="fallback-bar"><span>Voice input isn't available? Try a text command.</span><input placeholder="e.g. Add order for Priya, red churidar, Friday, total 1200, advance 400" onKeyDown={e=>{if(e.key==='Enter'){setTranscript(e.target.value);
-action(e.target.value);
-e.target.value=''}}/><button onClick={()=>setManual(false)}>×</button></div>}
+{manual&&<div className="fallback-bar">
+  <span>Voice input isn't available? Try a text command.</span>
+  <input
+    placeholder="e.g. Add order for Priya, red churidar, Friday, total 1200, advance 400"
+    onKeyDown={e=>{
+      if(e.key==='Enter'){
+        setTranscript(e.target.value);
+        action(e.target.value);
+        e.target.value='';
+      }
+    }}
+  />
+  <button onClick={()=>setManual(false)}>×</button>
 </div>}
+</div>
+}
 function Stat({label,value,hint,icon,color}){return <div className="stat-card"><div className={`stat-icon ${color}`}>{icon}</div><label>{label}</label><strong>{value}</strong><small>{hint}</small></div>}
 function OrderList({orders,onStatus}){if(!orders.length)return <div className="empty">No orders found yet. Speak to Sakhi to add your first order.</div>;
 return <div className="order-list">{orders.slice(0,8).map(o=><div className="order-row" key={o.id}><div className="customer-avatar">{(o.customer||'?').slice(0,1).toUpperCase()}</div><div className="order-main"><strong>{o.customer||'Unknown customer'}</strong><small>{o.item} · {o.business==='food'?'Food':'Tailoring'}</small></div><div className="order-date"><strong>{dateLabel(o.due)}</strong><small>Due date</small></div><select className={`status status-${o.status.toLowerCase().replace(/ /g,'-')}`} value={o.status} onChange={e=>onStatus(o,e.target.value)}><option>Pending</option><option>In progress</option><option>Ready</option><option>Delivered</option></select><strong className="order-balance">{money(o.balance||0)}</strong></div>)}</div>}

@@ -6,4 +6,7 @@ services:
     environment:
       PORT: 3000
     volumes:
-      - ./server/data.json:/app/server/data.json
+      - sakhivoice_data:/app/server/storage
+
+volumes:
+  sakhivoice_data:
